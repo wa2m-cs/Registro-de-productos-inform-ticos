@@ -8,7 +8,7 @@ def main(page: ft.Page):
                 host="localhost",
                 user="root",
                 password="",
-                database="Inventaeriodb"
+                database="inventario_equipos"
             )
             cursor = connection.cursor()
 
@@ -32,29 +32,45 @@ def main(page: ft.Page):
          text_align='center'
     )
 
-    usuarioLabel = ft.Text(label="Usuario", width=300)
+    usuarioLabel = ft.Text('Usuario', width=300)
     usuarioText = ft.TextField(width=300)
-    contraseñaLabel = ft.Text(label="Contraseña", width=300)
+    contraseñaLabel = ft.Text('Contraseña', width=300)
     contraseñaText = ft.TextField(width=300, password=True)
-    loginButton = ft.Button(text="Login", width=300, on_click=lambda e: login(usuarioText.value, contraseñaText.value))
+    mensaje = ft.Text('', width=300, color="red")
+    
 
-    def login(usuarioText, contraseñaText):
+    async def login(e):
         try:
-              sql = f"""
-              SELECT rol FROM usuarios WHERE usuario = '{usuarioText}' AND contraseña = '{contraseñaText}'
-              """
-              cursor.execute(sql)
+              sql = "SELECT id_rol FROM usuarios WHERE correo = %s AND contrasena = %s"
+              cursor.execute(sql, (usuarioText.value.strip(), contraseñaText.value))
               valores = cursor.fetchone()
+              connection.commit()
               if valores:
+                  mensaje.value = ""
+                  page.update()
                   rol = valores[0]
-                  page.go(f"/menu.py")
+                  await page.push_route('')
               else:
-                  page.add(ft.Text("Usuario o contraseña incorrectos", color="red"))
+                  mensaje.value = "Usuario o contraseña incorrectos"
               
         except mariadb.Error as error:
               page.add(ft.Text(f"Error al ejecutar la consulta: {error}"))
               return
-         
+        
+    loginButton = ft.Button('login', width=300, on_click=login)
+    page.add(ft.Column(
+         [
+              titulo,
+              usuarioLabel,
+              usuarioText,
+              contraseñaLabel,
+              contraseñaText,
+              loginButton,
+              mensaje
+         ],
+         alignment=ft.MainAxisAlignment.CENTER,
+         horizontal_alignment=ft.CrossAxisAlignment.CENTER
+    ))
         
 
 
