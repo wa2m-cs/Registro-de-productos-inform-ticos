@@ -1,17 +1,37 @@
 import flet as ft
+import mariadb
 
 def login_view(page: ft.Page):
 
     async def login(e):
         usuario = usuario_txt.value
         contraseña = contraseña_txt.value
+        conn = page.db
+        cursor = conn.cursor()
 
-        # [BACKEND] Reemplazar este bloque con una petición a la BD para validar credenciales.
-        if usuario == "admin" and contraseña == "123":
+        try:
+              sql = "SELECT id_rol FROM usuarios WHERE correo = %s AND contrasena = %s"
+              cursor.execute(sql, (usuario, contraseña))
+              valores = cursor.fetchone()
+
+              if not valores:
+                mensaje.value = "Usuario o contraseña incorrectos"
+                mensaje.color = ft.Colors.ERROR
+                page.update()
+                return
+
+              id_rol = valores[0]
+              mensaje.value = ""
+              page.update()
+        except mariadb.Error as error:
+              mensaje.value = f"Error al ejecutar la consulta: {error}"
+              return
+        
+        if id_rol == 1:
             page.rol = "admin"
             await page.push_route("/admin")
 
-        elif usuario == "empleado" and contraseña == "123":
+        elif id_rol == 2:
             page.rol = "empleado"
             await page.push_route("/empleado")
 
@@ -20,7 +40,6 @@ def login_view(page: ft.Page):
             mensaje.color = ft.Colors.ERROR
             page.update()
 
-    # --- UI Elements ---
     usuario_txt = ft.TextField(
         label="Usuario", 
         prefix_icon=ft.Icons.PERSON, 
